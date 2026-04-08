@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏠 வீடு கட்டுமான கணக்கு</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #f7971e; --secondary: #ffd200; --bg: #0f0f1a;
+            --card: rgba(255,255,255,0.05); --border: rgba(255,165,0,0.2);
+            --text: #ffffff; --subtext: #aaaaaa; --success: #00c853; --danger: #ff1744; --info: #2196f3;
+        }
+        body { background: var(--bg); color: var(--text); font-family: Arial, sans-serif; min-height: 100vh; padding-bottom: 30px; }
+        .header { background: linear-gradient(135deg, #f7971e, #ffd200); padding: 15px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(247,151,30,0.4); }
+        .header h1 { font-size: 20px; color: #000; }
+        .header p { font-size: 11px; color: #333; margin-top: 3px; }
+        .tabs { display: flex; background: rgba(0,0,0,0.3); overflow-x: auto; border-bottom: 1px solid var(--border); }
+        .tab { padding: 12px 15px; cursor: pointer; white-space: nowrap; font-size: 13px; color: var(--subtext); border-bottom: 3px solid transparent; transition: all 0.3s; }
+        .tab.active { color: var(--primary); border-bottom-color: var(--primary); background: rgba(247,151,30,0.1); }
+        .page { display: none; padding: 15px; }
+        .page.active { display: block; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 15px; margin-bottom: 15px; }
+        .card h3 { color: var(--primary); font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; color: var(--subtext); margin-bottom: 5px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.08); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 14px; outline: none; }
+        .form-group textarea { height: 70px; resize: none; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn { padding: 12px 20px; border: none; border-radius: 10px; font-size: 14px; cursor: pointer; font-weight: bold; width: 100%; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #000; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); padding: 8px 12px; font-size: 12px; width: auto; border-radius: 8px; }
+        .btn-danger { background: rgba(255,23,68,0.2); color: var(--danger); border: 1px solid var(--danger); padding: 6px 12px; width: auto; font-size: 12px; border-radius: 8px; }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .summary-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+        .summary-card .amount { font-size: 18px; font-weight: bold; margin: 5px 0; }
+        .summary-card .label { font-size: 11px; color: var(--subtext); }
+        .summary-card.green { border-color: rgba(0,200,83,0.3); } .summary-card.green .amount { color: var(--success); }
+        .summary-card.red { border-color: rgba(255,23,68,0.3); } .summary-card.red .amount { color: var(--danger); }
+        .summary-card.blue { border-color: rgba(33,150,243,0.3); } .summary-card.blue .amount { color: var(--info); }
+        .summary-card.orange { border-color: rgba(247,151,30,0.3); } .summary-card.orange .amount { color: var(--primary); }
+        .expense-item { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .expense-item .info { flex: 1; }
+        .expense-item .info .name { font-size: 14px; font-weight: bold; }
+        .expense-item .info .meta { font-size: 11px; color: var(--subtext); margin-top: 5px; }
+        .expense-item .amount-badge { font-size: 15px; font-weight: bold; color: var(--danger); margin-right: 10px; }
+        .expense-item.income .amount-badge { color: var(--success); }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; margin-left: 5px; }
+        .badge-material { background: rgba(33,150,243,0.2); color: #2196f3; }
+        .badge-labour { background: rgba(76,175,80,0.2); color: #4caf50; }
+        .badge-daily { background: rgba(156,39,176,0.2); color: #9c27b0; }
+        .badge-other { background: rgba(255,152,0,0.2); color: #ff9800; }
+        .bill-link { display: inline-block; margin-top: 5px; font-size: 11px; color: #2196f3; text-decoration: none; border: 1px solid #2196f3; padding: 2px 6px; border-radius: 4px; }
+        .progress-bar { background: rgba(255,255,255,0.1); border-radius: 10px; height: 10px; margin-top: 8px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease; }
+        .filter-row { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 5px; }
+        .filter-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--subtext); font-size: 12px; cursor: pointer; white-space: nowrap; }
+        .filter-btn.active { background: var(--primary); color: #000; border-color: var(--primary); }
+        .chart-container { position: relative; height: 250px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🏠 வீடு கட்டுமான கணக்கு</h1>
+    <p>Expense & Funds Tracker</p>
+</div>
+
+<div class="tabs">
+    <div class="tab active" onclick="showTab('dashboard')">📊 Dashboard</div>
+    <div class="tab" onclick="showTab('income')">💵 Funds/Income</div>
+    <div class="tab" onclick="showTab('add')">➕ Expense</div>
+    <div class="tab" onclick="showTab('expenses')">📋 List</div>
+    <div class="tab" onclick="showTab('reports')">📈 Reports</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page active">
+    <div class="summary-grid">
+        <div class="summary-card green">
+            <div class="label">மொத்த வருமானம்</div>
+            <div class="amount" id="dashTotalIncome">₹0</div>
+        </div>
+        <div class="summary-card red">
+            <div class="label">மொத்த செலவு</div>
+            <div class="amount" id="dashTotalExpense">₹0</div>
+        </div>
+        <div class="summary-card blue" style="grid-column: span 2; padding: 20px;">
+            <div class="label">கையிருப்பு (Available Balance)</div>
+            <div class="amount" id="dashBalance" style="font-size: 24px;">₹0</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📦 Category Breakdown</h3>
+        <div id="categoryBreakdown"></div>
+    </div>
+</div>
+
+<!-- FUNDS / INCOME -->
+<div id="income" class="page">
+    <div class="card">
+        <h3>💵 வருமானம் / பணம் சேர்க்க</h3>
+        <div class="form-group">
+            <label>பணம் வந்த வழி (Source)</label>
+            <input type="text" id="incName" placeholder="Ex: Bank Loan, Savings, Chitty...">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>தொகை (₹)</label>
+                <input type="number" id="incAmount" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label>தேதி</label>
+                <input type="date" id="incDate">
+            </div>
+        </div>
+        <button class="btn btn-success" onclick="addIncome()">💵 Save Income</button>
+    </div>
+    
+    <div class="card">
+        <h3>பணம் வந்த விவரங்கள்</h3>
+        <div id="incomeList"></div>
+    </div>
+</div>
+
+<!-- ADD EXPENSE -->
+<div id="add" class="page">
+    <div class="card">
+        <h3>➕ புதிய செலவு சேர்க்க</h3>
+        <div class="form-group">
+            <label>Category வகை</label>
+            <select id="category">
+                <option value="material">📦 Materials</option>
+                <option value="labour">👷 Labour Cost</option>
+                <option value="daily">💸 Daily Expenses</option>
+                <option value="other">🔧 Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>பெயர் / Item Name</label>
+            <input type="text" id="itemName" placeholder="Ex: Cement 50 bags...">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>தொகை / Amount (₹)</label>
+                <input type="number" id="amount" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label>தேதி / Date</label>
+                <input type="date" id="expDate">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>பில் போட்டோ / Bill Image (Optional)</label>
+            <input type="file" id="billImage" accept="image/*">
+            <small style="color:var(--subtext);font-size:10px;">*போட்டோ தானாகவே compress செய்யப்படும்</small>
+        </div>
+        <div class="form-group">
+            <label>குறிப்பு / Notes (optional)</label>
+            <textarea id="notes" placeholder="Additional details..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="addExpense()">✅ Save பண்ணு</button>
+    </div>
+</div>
+
+<!-- ALL EXPENSES -->
+<div id="expenses" class="page">
+    <div class="card" style="padding: 10px; margin-bottom: 10px; background: transparent; border: none;">
+        <h3 style="margin: 0;">
+            செலவு விவரங்கள் 
+            <button class="btn-outline" onclick="exportCSV()">📥 Export CSV</button>
+        </h3>
+    </div>
+    <div class="filter-row">
+        <button class="filter-btn active" onclick="filterExpenses('all', this)">All</button>
+        <button class="filter-btn" onclick="filterExpenses('material', this)">📦 Material</button>
+        <button class="filter-btn" onclick="filterExpenses('labour', this)">👷 Labour</button>
+        <button class="filter-btn" onclick="filterExpenses('daily', this)">💸 Daily</button>
+        <button class="filter-btn" onclick="filterExpenses('other', this)">🔧 Other</button>
+    </div>
+    <div id="expensesList"></div>
+</div>
+
+<!-- REPORTS -->
+<div id="reports" class="page">
+    <div class="card">
+        <h3>📊 Category Chart</h3>
+        <div class="chart-container">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    let expenses = JSON.parse(localStorage.getItem('houseExpenses')) || [];
+    let incomes = JSON.parse(localStorage.getItem('houseIncomes')) || [];
+    let charts = {};
+
+    document.getElementById('expDate').valueAsDate = new Date();
+    document.getElementById('incDate').valueAsDate = new Date();
+
+    function saveData() {
+        localStorage.setItem('houseExpenses', JSON.stringify(expenses));
+        localStorage.setItem('houseIncomes', JSON.stringify(incomes));
+    }
+
+    function formatAmount(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+
+    function showTab(tab) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(tab).classList.add('active');
+        event.currentTarget.classList.add('active');
+        
+        if (tab === 'dashboard') updateDashboard();
+        if (tab === 'income') renderIncomes();
+        if (tab === 'expenses') renderExpenses('all');
+        if (tab === 'reports') renderReports();
+    }
+
+    // Image Compression Helper
+    function compressImage(file, callback) {
+        if (!file) return callback(null);
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const MAX_WIDTH = 600; // Compress width
+                let width = img.width;
+                let height = img.height;
+                if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                callback(canvas.toDataURL('image/jpeg', 0.5)); // 50% quality JPEG
+            }
+            img.src = e.target.result;
+        }
+        reader.readAsDataURL(file);
+    }
+
+    // ADD EXPENSE
+    function addExpense() {
+        const name = document.getElementById('itemName').value.trim();
+        const amount = parseFloat(document.getElementById('amount').value);
+        const date = document.getElementById('expDate').value;
+        const category = document.getElementById('category').value;
+        const notes = document.getElementById('notes').value.trim();
+        const fileInput = document.getElementById('billImage');
+
+        if (!name || !amount || !date) { alert('பெயர், தொகை, தேதி போடு!'); return; }
+
+        compressImage(fileInput.files[0], function(base64Img) {
+            expenses.push({
+                id: Date.now(), name, amount, date, category, notes,
+                image: base64Img, // Save compressed image
+                createdAt: new Date().toISOString()
+            });
+
+            saveData();
+            document.getElementById('itemName').value = '';
+            document.getElementById('amount').value = '';
+            document.getElementById('notes').value = '';
+            fileInput.value = '';
+            
+            alert('✅ செலவு சேமிக்கப்பட்டது!');
+            updateDashboard();
+        });
+    }
+
+    // ADD INCOME
+    function addIncome() {
+        const name = document.getElementById('incName').value.trim();
+        const amount = parseFloat(document.getElementById('incAmount').value);
+        const date = document.getElementById('incDate').value;
+
+        if (!name || !amount || !date) { alert('விவரங்களை முழுமையாக நிரப்பவும்!'); return; }
+
+        incomes.push({ id: Date.now(), name, amount, date });
+        saveData();
+        
+        document.getElementById('incName').value = '';
+        document.getElementById('incAmount').value = '';
+        alert('✅ பணம் கணக்கில் சேர்க்கப்பட்டது!');
+        renderIncomes();
+        updateDashboard();
+    }
+
+    function deleteItem(type, id) {
+        if (confirm('நிச்சயமாக Delete செய்ய வேண்டுமா?')) {
+            if(type === 'expense') {
+                expenses = expenses.filter(e => e.id !== id);
+                renderExpenses(document.querySelector('.filter-btn.active')?.dataset.filter || 'all');
+            } else {
+                incomes = incomes.filter(i => i.id !== id);
+                renderIncomes();
+            }
+            saveData(); updateDashboard();
+        }
+    }
+
+    // DASHBOARD UPDATE
+    function updateDashboard() {
+        const totalExp = expenses.reduce((s, e) => s + e.amount, 0);
+        const totalInc = incomes.reduce((s, i) => s + i.amount, 0);
+        const balance = totalInc - totalExp;
+
+        document.getElementById('dashTotalIncome').textContent = formatAmount(totalInc);
+        document.getElementById('dashTotalExpense').textContent = formatAmount(totalExp);
+        
+        const balEl = document.getElementById('dashBalance');
+        balEl.textContent = formatAmount(balance);
+        balEl.style.color = balance >= 0 ? 'var(--success)' : 'var(--danger)';
+
+        // Category Breakdown
+        const categories = [
+            { key: 'material', label: '📦 Materials', color: '#2196f3' },
+            { key: 'labour', label: '👷 Labour', color: '#4caf50' },
+            { key: 'daily', label: '💸 Daily', color: '#9c27b0' },
+            { key: 'other', label: '🔧 Other', color: '#ff9800' }
+        ];
+
+        let html = '';
+        categories.forEach(cat => {
+            const catTotal = expenses.filter(e => e.category === cat.key).reduce((s, e) => s + e.amount, 0);
+            const pct = totalExp > 0 ? (catTotal / totalExp * 100).toFixed(1) : 0;
+            html += `
+                <div style="margin-bottom:12px;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                        <span style="font-size:13px;">${cat.label}</span>
+                        <span style="font-size:13px;color:${cat.color};">${formatAmount(catTotal)} (${pct}%)</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${cat.color};"></div></div>
+                </div>`;
+        });
+        document.getElementById('categoryBreakdown').innerHTML = html || '<p>No data</p>';
+    }
+
+    // RENDER INCOME
+    function renderIncomes() {
+        const list = [...incomes].sort((a, b) => new Date(b.date) - new Date(a.date));
+        document.getElementById('incomeList').innerHTML = list.length ? list.map(i => `
+            <div class="expense-item income">
+                <div class="info">
+                    <div class="name">${i.name}</div>
+                    <div class="meta">📅 ${i.date}</div>
+                </div>
+                <span class="amount-badge">+${formatAmount(i.amount)}</span>
+                <button class="btn-danger" onclick="deleteItem('income', ${i.id})">🗑️</button>
+            </div>
+        `).join('') : '<p style="text-align:center; color:#aaa;">விவரங்கள் இல்லை</p>';
+    }
+
+    // RENDER EXPENSES
+    function filterExpenses(filter, btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); btn.dataset.filter = filter;
+        renderExpenses(filter);
+    }
+
+    function renderExpenses(filter) {
+        let list = filter === 'all' ? expenses : expenses.filter(e => e.category === filter);
+        list = [...list].sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+        const labels = { material: 'Material', labour: 'Labour', daily: 'Daily', other: 'Other' };
+        const badges = { material: 'badge-material', labour: 'badge-labour', daily: 'badge-daily', other: 'badge-other' };
+
+        document.getElementById('expensesList').innerHTML = list.length ? list.map(e => `
+            <div class="expense-item">
+                <div class="info">
+                    <div class="name">${e.name}<span class="badge ${badges[e.category]}">${labels[e.category]}</span></div>
+                    <div class="meta">📅 ${e.date} ${e.notes ? ' • '+e.notes : ''}</div>
+                    ${e.image ? `<a href="${e.image}" target="_blank" class="bill-link">🖼️ View Bill</a>` : ''}
+                </div>
+                <span class="amount-badge">-${formatAmount(e.amount)}</span>
+                <button class="btn-danger" onclick="deleteItem('expense', ${e.id})">🗑️</button>
+            </div>
+        `).join('') : '<p style="text-align:center; color:#aaa;">விவரங்கள் இல்லை</p>';
+    }
+
+    // EXPORT CSV
+    function exportCSV() {
+        if(expenses.length === 0) { alert('Export செய்ய டேட்டா இல்லை!'); return; }
+        
+        let csvContent = "Date,Category,Item Name,Amount,Notes\n";
+        expenses.forEach(e => {
+            let row = `"${e.date}","${e.category}","${e.name}","${e.amount}","${e.notes}"`;
+            csvContent += row + "\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", "House_Expenses_" + new Date().toISOString().split('T')[0] + ".csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // RENDER REPORTS
+    function renderReports() {
+        const catData = {
+            material: expenses.filter(e => e.category === 'material').reduce((s, e) => s + e.amount, 0),
+            labour: expenses.filter(e => e.category === 'labour').reduce((s, e) => s + e.amount, 0),
+            daily: expenses.filter(e => e.category === 'daily').reduce((s, e) => s + e.amount, 0),
+            other: expenses.filter(e => e.category === 'other').reduce((s, e) => s + e.amount, 0)
+        };
+
+        if (charts.category) charts.category.destroy();
+        charts.category = new Chart(document.getElementById('categoryChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['📦 Materials', '👷 Labour', '💸 Daily', '🔧 Other'],
+                datasets: [{ data: Object.values(catData), backgroundColor: ['#2196f3', '#4caf50', '#9c27b0', '#ff9800'], borderWidth: 0 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#fff' } } } }
+        });
+    }
+
+    updateDashboard();
+</script>
+</body>
+</html>
